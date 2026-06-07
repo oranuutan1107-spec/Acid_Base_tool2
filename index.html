@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>酸塩基平衡 ステップ学習ツール — HH法 × Stewart法</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,500&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1d2733; --ink-soft:#46566a; --paper:#f3efe5; --paper-2:#ece6d6;
+    --line:#c8bfa9; --line-soft:#dcd4c2; --teal:#0f6e63; --teal-soft:#e2efe9;
+    --amber:#a8620a; --amber-soft:#f6ead4; --red:#9a2820; --red-soft:#f4e0db;
+    --card:#fbf8f0; --violet:#5b4a86; --violet-soft:#e8e3f1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+  body{
+    font-family:'Public Sans',sans-serif;
+    background:
+      radial-gradient(120% 80% at 100% 0%, rgba(15,110,99,.06), transparent 60%),
+      radial-gradient(120% 90% at 0% 100%, rgba(168,98,10,.06), transparent 55%),
+      var(--paper);
+    color:var(--ink); line-height:1.55; min-height:100vh;
+    padding:clamp(14px,3.5vw,48px);
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+
+  header{border-bottom:2.5px solid var(--ink);padding-bottom:18px;margin-bottom:26px;}
+  .kicker{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--teal);font-weight:700;}
+  h1{font-family:'Fraunces',serif;font-weight:900;font-size:clamp(27px,5vw,46px);line-height:1.04;letter-spacing:-.015em;margin-top:6px;}
+  h1 em{font-style:italic;font-weight:500;color:var(--ink-soft);}
+  .sub{max-width:64ch;margin-top:11px;color:var(--ink-soft);font-size:14px;}
+  .aud{margin-top:10px;display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--paper-2);border:1px solid var(--line);border-radius:5px;padding:4px 9px;color:var(--ink-soft);}
+
+  .panel-title{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;display:flex;align-items:center;gap:10px;margin:30px 0 16px;}
+  .panel-title::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  fieldset{border:none;margin-bottom:20px;}
+  legend{font-family:'Fraunces',serif;font-weight:600;font-size:16px;margin-bottom:4px;display:flex;align-items:baseline;gap:8px;}
+  legend .tag{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:3px;}
+  .tag.req{background:var(--ink);color:var(--paper);}
+  .tag.opt{background:var(--paper-2);color:var(--ink-soft);border:1px solid var(--line);}
+  .legend-note{font-size:12px;color:var(--ink-soft);margin:2px 0 12px;}
+
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 14px;}
+  .field{display:flex;flex-direction:column;gap:4px;}
+  .field label{font-size:12px;font-weight:600;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:baseline;}
+  .field label .unit{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:400;color:var(--ink-soft);opacity:.75;}
+  .field input{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:500;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:7px;padding:9px 11px;width:100%;transition:border-color .15s,box-shadow .15s;}
+  .field input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,110,99,.13);}
+  .field input::placeholder{color:var(--line);}
+
+  .ctxgrid{display:flex;flex-wrap:wrap;gap:8px;}
+  .ctx-chip{position:relative;}
+  .ctx-chip input{position:absolute;opacity:0;width:0;height:0;}
+  .ctx-chip label{display:inline-block;cursor:pointer;font-size:12.5px;font-weight:600;padding:7px 13px;border:1.5px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink-soft);transition:all .12s;user-select:none;}
+  .ctx-chip input:checked + label{background:var(--violet);border-color:var(--violet);color:#fff;}
+  .ctx-chip label:hover{border-color:var(--violet);}
+
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+  button{font-family:'Public Sans';font-size:14px;font-weight:700;cursor:pointer;border-radius:8px;padding:12px 22px;border:1.5px solid var(--ink);transition:transform .08s,background .15s,color .15s;}
+  button:active{transform:translateY(1px);}
+  .btn-primary{background:var(--ink);color:var(--paper);}
+  .btn-primary:hover{background:var(--teal);border-color:var(--teal);}
+  .btn-ghost{background:transparent;color:var(--ink);}
+  .btn-ghost:hover{background:var(--paper-2);}
+  .btn-sm{font-size:12.5px;padding:8px 14px;}
+
+  .err{color:var(--red);font-size:13px;margin-top:12px;font-weight:600;display:none;}
+
+  /* progress */
+  .progress{display:flex;gap:6px;margin:6px 0 22px;flex-wrap:wrap;}
+  .pdot{flex:1;min-width:34px;height:5px;border-radius:3px;background:var(--line-soft);transition:background .3s;}
+  .pdot.done{background:var(--teal);}
+
+  /* steps */
+  .step{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,26px);margin-bottom:16px;animation:rise .4s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .step-head{display:flex;align-items:center;gap:13px;margin-bottom:14px;}
+  .step-num{flex-shrink:0;width:38px;height:38px;border-radius:10px;background:var(--ink);color:var(--paper);font-family:'Fraunces',serif;font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center;}
+  .step-title{font-family:'Fraunces',serif;font-weight:600;font-size:20px;line-height:1.15;}
+  .step-q{font-size:11px;font-family:'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-top:2px;}
+
+  .qbox{background:var(--paper);border-left:3px solid var(--teal);border-radius:0 8px 8px 0;padding:11px 14px;font-size:13.5px;margin-bottom:16px;color:var(--ink-soft);}
+  .qbox b{color:var(--ink);}
+
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:14px;}
+  @media(max-width:620px){.twocol{grid-template-columns:1fr;}}
+  .mcol{border:1.5px solid var(--line-soft);border-radius:10px;padding:13px 14px;background:var(--paper);}
+  .mcol.hh{border-top:3px solid var(--amber);}
+  .mcol.st{border-top:3px solid var(--teal);}
+  .mbadge{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;padding:3px 8px;border-radius:4px;display:inline-block;margin-bottom:9px;}
+  .mbadge.hh{background:var(--amber-soft);color:var(--amber);}
+  .mbadge.st{background:var(--teal-soft);color:var(--teal);}
+  .mcol p{font-size:13px;color:var(--ink-soft);margin-bottom:7px;}
+  .mcol .calc{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--paper-2);border-radius:6px;padding:8px 10px;margin:7px 0;color:var(--ink);line-height:1.6;}
+  .mcol .calc b{color:var(--ink);font-weight:700;}
+  .mcol ul{margin:6px 0 0;padding-left:16px;}
+  .mcol li{font-size:12.5px;color:var(--ink-soft);margin-bottom:3px;}
+
+  .concl{margin-top:6px;border-radius:9px;padding:12px 15px;font-size:14px;font-weight:600;display:flex;gap:10px;align-items:flex-start;}
+  .concl::before{content:"→";font-weight:900;}
+  .concl.ac{background:var(--red-soft);color:var(--red);}
+  .concl.al{background:var(--amber-soft);color:#7a4708;}
+  .concl.ok{background:var(--teal-soft);color:var(--teal);}
+  .concl.neutral{background:var(--paper-2);color:var(--ink);}
+  .concl.warn{background:var(--violet-soft);color:var(--violet);}
+
+  .teach{margin-top:12px;font-size:12.5px;color:var(--ink-soft);border-top:1px dashed var(--line);padding-top:10px;}
+  .teach b{color:var(--ink);}
+  .teach .lbl{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-right:6px;}
+
+  /* synthesis & dx */
+  .dx-statement{font-family:'Fraunces',serif;font-size:clamp(18px,3vw,24px);font-weight:600;line-height:1.3;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:18px 20px;margin-bottom:14px;}
+  .dx-card{border:1.5px solid var(--line-soft);border-left:3px solid var(--ink-soft);border-radius:9px;padding:13px 15px;background:var(--paper);margin-bottom:10px;}
+  .dx-card.ac{border-left-color:var(--red);}
+  .dx-card.al{border-left-color:var(--amber);}
+  .dx-card.re{border-left-color:var(--teal);}
+  .dx-card .dx-name{font-family:'Fraunces',serif;font-weight:600;font-size:15.5px;margin-bottom:8px;}
+  .dx-card .sec-lbl{font-size:10px;font-family:'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;margin:8px 0 4px;}
+  .dx-card ul{margin:0;padding-left:17px;}
+  .dx-card li{font-size:12.5px;margin-bottom:4px;color:var(--ink-soft);line-height:1.45;}
+  .dx-card li.match{color:var(--ink);font-weight:600;}
+  .dx-card li .matchtag{font-family:'JetBrains Mono',monospace;font-size:9px;background:var(--violet);color:#fff;padding:1px 6px;border-radius:4px;margin-left:6px;font-weight:700;letter-spacing:.05em;}
+  .dx-card .ix{font-size:12.5px;color:var(--ink-soft);line-height:1.5;}
+
+  .navbtns{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 30px;}
+  .done-note{text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal);font-weight:700;letter-spacing:.08em;padding:14px;}
+
+  details.calcref{margin-top:8px;}
+  details.calcref summary{cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;list-style:none;}
+  details.calcref summary::-webkit-details-marker{display:none;}
+  details.calcref summary::before{content:"＋ ";color:var(--teal);}
+  details.calcref[open] summary::before{content:"− ";}
+  .calcref .calc{margin-top:8px;}
+  .dvrow{margin:9px 0;padding-bottom:8px;border-bottom:1px dashed var(--line-soft);}
+  .dvrow:last-child{border-bottom:none;padding-bottom:0;}
+  .dv-name{font-family:'Public Sans',sans-serif;font-weight:700;font-size:12px;color:var(--ink);margin-bottom:3px;}
+  .dv-gen,.dv-sub,.dv-res{font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.55;word-break:break-word;}
+  .dv-gen{color:var(--teal);}
+  .dv-sub{color:var(--ink-soft);}
+  .dv-res{color:var(--ink-soft);}
+  .dv-res b{color:var(--ink);font-weight:700;}
+  .dv-note{font-family:'Public Sans',sans-serif;font-size:11.5px;color:var(--ink-soft);font-style:italic;}
+
+  .formularef{margin-top:6px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:clamp(15px,2.4vw,24px);}
+  .formularef h3{font-family:'Fraunces',serif;font-weight:600;font-size:17px;margin:16px 0 8px;}
+  .formularef h3:first-child{margin-top:0;}
+  .formularef .fr{font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.7;color:var(--ink);background:var(--paper);border-radius:7px;padding:9px 12px;margin-bottom:7px;}
+  .formularef .fr .lab{color:var(--teal);font-weight:700;}
+  .formularef .frnote{font-size:11.5px;color:var(--ink-soft);margin:4px 0 10px;}
+  .formularef .refs{font-size:11px;color:var(--ink-soft);line-height:1.6;}
+  .formularef .refs li{margin-bottom:3px;}
+
+  .disclaimer{margin-top:30px;border:1.5px dashed var(--amber);background:var(--amber-soft);border-radius:10px;padding:14px 18px;font-size:12.5px;color:#5e3a08;display:flex;gap:11px;align-items:flex-start;}
+  footer{margin-top:26px;font-size:11px;color:var(--ink-soft);font-family:'JetBrains Mono',monospace;text-align:center;letter-spacing:.04em;}
+  svg{width:100%;height:auto;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Step-by-Step · Henderson-Hasselbalch × Stewart</div>
+    <h1>酸塩基平衡を <em>順を追って</em> 読む</h1>
+    <p class="sub">血液ガス・電解質と患者背景を入力し、「pHの評価 → 一次性障害 → 代償 → 隠れた障害 → 統合診断 → 鑑別と介入」を1ステップずつ進めます。各段階で従来法（Henderson-Hasselbalch）と Stewart 法を並べ、同じ結論に異なる経路で至る過程を学びます。</p>
+    <span class="aud">対象：研修医・血液ガス分析の初学者／教育目的</span>
+  </header>
+
+  <!-- INPUT -->
+  <div id="inputArea">
+    <div class="panel-title">① 検査値・患者背景の入力</div>
+
+    <fieldset>
+      <legend>血液ガス <span class="tag req">必須</span></legend>
+      <div class="row">
+        <div class="field"><label>pH <span class="unit">—</span></label><input id="pH" type="number" step="0.001" placeholder="7.400"></div>
+        <div class="field"><label>PCO₂ <span class="unit">mmHg</span></label><input id="pco2" type="number" step="0.1" placeholder="40"></div>
+        <div class="field"><label>SBE <span class="unit">mEq/L · 任意</span></label><input id="sbe" type="number" step="0.1" placeholder="推算可"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>電解質 <span class="tag req">必須</span></legend>
+      <div class="row">
+        <div class="field"><label>Na⁺ <span class="unit">mmol/L</span></label><input id="na" type="number" step="0.1" placeholder="140"></div>
+        <div class="field"><label>K⁺ <span class="unit">mmol/L</span></label><input id="k" type="number" step="0.1" placeholder="4.0"></div>
+        <div class="field"><label>Cl⁻ <span class="unit">mmol/L</span></label><input id="cl" type="number" step="0.1" placeholder="104"></div>
+        <div class="field"><label>アルブミン <span class="unit">g/dL</span></label><input id="alb" type="number" step="0.1" placeholder="4.0"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>追加項目 <span class="tag opt">任意</span></legend>
+      <p class="legend-note">乳酸・リン酸・iCa・Mg を入れると SIDa / SIG の精度が上がります。Mg は mg/dL。</p>
+      <div class="row">
+        <div class="field"><label>乳酸 <span class="unit">mmol/L</span></label><input id="lac" type="number" step="0.1" placeholder="—"></div>
+        <div class="field"><label>リン酸(P) <span class="unit">mg/dL</span></label><input id="phos" type="number" step="0.1" placeholder="—"></div>
+        <div class="field"><label>iCa <span class="unit">mmol/L</span></label><input id="ica" type="number" step="0.01" placeholder="—"></div>
+        <div class="field"><label>Mg <span class="unit">mg/dL</span></label><input id="mg" type="number" step="0.01" placeholder="—"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>患者背景 <span class="tag opt">任意</span></legend>
+      <p class="legend-note">該当する臨床状況を選ぶと、鑑別と介入の段階で背景に一致する候補が強調されます。</p>
+      <div class="ctxgrid" id="ctxgrid"></div>
+    </fieldset>
+
+    <div class="btns">
+      <button class="btn-primary" onclick="startAnalysis()">解析を開始</button>
+      <button class="btn-ghost" onclick="loadExample()">サンプル値</button>
+      <button class="btn-ghost" onclick="clearAll()">クリア</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <!-- STEPS -->
+  <div id="resultArea" style="display:none;">
+    <div class="panel-title">② 診断のステップ</div>
+    <div class="progress" id="progress"></div>
+    <div id="steps"></div>
+    <div class="navbtns" id="nav"></div>
+
+    <div class="panel-title">③ 計算式リファレンス</div>
+    <details class="calcref" style="margin-top:0;">
+      <summary>全計算式と採用文献を表示</summary>
+      <div class="formularef" style="margin-top:12px;">
+        <h3>従来法（Henderson-Hasselbalch）</h3>
+        <div class="fr"><span class="lab">HCO₃⁻</span> = 0.03 × PCO₂ × 10^(pH − 6.1)</div>
+        <div class="fr"><span class="lab">AG</span> = Na − Cl − HCO₃⁻　（基準 8–12）</div>
+        <div class="fr"><span class="lab">補正AG</span> = AG + 2.5 × (4.0 − Alb[g/dL])</div>
+        <div class="fr"><span class="lab">Δ比</span> = (補正AG − 12) / (24 − HCO₃⁻)</div>
+        <div class="fr"><span class="lab">SBE(推算)</span> = 0.9287 × (HCO₃⁻ − 24.4 + 14.83×(pH − 7.4))</div>
+
+        <h3>Stewart（Figge-Fencl）</h3>
+        <div class="fr"><span class="lab">SIDa</span> = Na + K + 2·iCa + 2·(Mg[mg/dL]/2.43) − Cl − Lactate</div>
+        <div class="fr"><span class="lab">アルブミン電荷</span> = Alb[g/L] × (0.123×pH − 0.631)</div>
+        <div class="fr"><span class="lab">リン酸電荷</span> = P[mmol/L] × (0.309×pH − 0.469)，P[mmol/L]=P[mg/dL]/3.097</div>
+        <div class="fr"><span class="lab">A⁻</span> = アルブミン電荷 + リン酸電荷　（A_tot のうち pH で解離した分）</div>
+        <div class="fr"><span class="lab">SIDe</span> = HCO₃⁻ + A⁻</div>
+        <div class="fr"><span class="lab">SIG</span> = SIDa − SIDe　（未測定強陰イオン）</div>
+        <p class="frnote">A_tot＝総弱酸（アルブミン＋リン酸）。Ca/Mg/リン酸を未入力のときは SIDa/SIDe から除外され、SIG の絶対値が偏る点に注意。</p>
+
+        <h3>BE 要素分解（Fencl-Stewart / Story）</h3>
+        <div class="fr"><span class="lab">Na-Cl効果</span> = (Na − Cl) − 38</div>
+        <div class="fr"><span class="lab">アルブミン効果</span> = 0.25 × (42 − Alb[g/L])</div>
+        <div class="fr"><span class="lab">乳酸効果</span> = −(Lactate − 1)</div>
+        <div class="fr"><span class="lab">未測定イオン効果</span> = SBE − (Na-Cl効果 + アルブミン効果 + 乳酸効果)</div>
+        <p class="frnote">＋＝アルカリ化方向／−＝酸性化方向。4つの効果の和が SBE に一致する。</p>
+
+        <h3>代償の予測式</h3>
+        <div class="fr"><span class="lab">代謝性アシドーシス</span>（Winter）：予測 PCO₂ = 1.5×HCO₃⁻ + 8 ± 2</div>
+        <div class="fr"><span class="lab">代謝性アルカローシス</span>：予測 PCO₂ = 40 + 0.7×(HCO₃⁻ − 24) ± 5</div>
+        <div class="fr"><span class="lab">呼吸性アシドーシス</span>：HCO₃⁻ ≈ 24 + (PCO₂−40)/10（急性）／ + 3.5×(PCO₂−40)/10（慢性）</div>
+        <div class="fr"><span class="lab">呼吸性アルカローシス</span>：HCO₃⁻ ≈ 24 − 2×(40−PCO₂)/10（急性）／ − 4.5×(40−PCO₂)/10（慢性）</div>
+
+        <h3>採用文献</h3>
+        <ul class="refs">
+          <li>Stewart PA. <i>Can J Physiol Pharmacol</i>. 1983.</li>
+          <li>Figge J, Fencl V, et al. <i>J Lab Clin Med</i>. 1992.</li>
+          <li>Fencl V, et al. <i>Am J Respir Crit Care Med</i>. 2000.</li>
+          <li>Story DA, et al. <i>Br J Anaesth</i>. 2004.</li>
+          <li>Winter SD / Albert MS, et al. 1967（代償予測）.</li>
+          <li>Adrogué HJ, Madias NE. <i>N Engl J Med</i>. 1998.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+
+  <div class="disclaimer">
+    <span>⚠</span>
+    <div><b>免責：</b>本ツールは研修医・初学者の<b>教育目的</b>の学習支援です。提示される一次障害・併存・鑑別・介入はあくまで検査パターンと一般原則に基づく推定であり、確定診断や個別の治療指示ではありません。式・基準値は採用文献により差があります。実際の評価・介入は患者の全体像と最新の指針に基づき、指導医とともに行ってください。</div>
+  </div>
+  <footer>HH × STEWART STEP TRAINER · 計算はすべてブラウザ内で完結します</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const v = id => { const x=parseFloat($(id).value); return isNaN(x)?null:x; };
+const f = (x,d=1)=> (x===null||isNaN(x))?"—":x.toFixed(d);
+const sgn = x => (x>=0?"+":"")+x.toFixed(1);
+
+// ---- clinical context chips ----
+const CTX=[
+  ["vomiting","嘔吐・胃液喪失"],["diarrhea","下痢"],["diuretic","利尿薬"],
+  ["sepsis","敗血症・ショック"],["dm","糖尿病(DKA疑い)"],["alcohol","アルコール多飲"],
+  ["renal","腎不全"],["copd","COPD・呼吸不全"],["nm","神経筋疾患"],
+  ["sedation","鎮静薬・オピオイド"],["liver","肝疾患"],["toxin","中毒疑い"],["pregnancy","妊娠"]
+];
+$("ctxgrid").innerHTML = CTX.map(([k,l])=>
+  `<span class="ctx-chip"><input type="checkbox" class="ctx" id="ctx_${k}" value="${k}"><label for="ctx_${k}">${l}</label></span>`).join("");
+
+function loadExample(){
+  const ex={pH:7.31,pco2:32,sbe:-9,na:138,k:4.2,cl:112,alb:2.8,lac:3.5,phos:4.0,ica:1.15,mg:2.1};
+  for(const k in ex) $(k).value=ex[k];
+  ["dm","sepsis"].forEach(k=>{const e=$("ctx_"+k); if(e) e.checked=true;});
+}
+function clearAll(){
+  ["pH","pco2","sbe","na","k","cl","alb","lac","phos","ica","mg"].forEach(id=>$(id).value="");
+  document.querySelectorAll(".ctx").forEach(c=>c.checked=false);
+  $("resultArea").style.display="none"; $("err").style.display="none";
+}
+
+// ---- core computation ----
+function compute(){
+  const I={pH:v("pH"),pco2:v("pco2"),sbeIn:v("sbe"),na:v("na"),k:v("k"),cl:v("cl"),alb:v("alb"),
+           lac:v("lac"),phos:v("phos"),ica:v("ica"),mg:v("mg")};
+  const hco3=0.03*I.pco2*Math.pow(10,I.pH-6.1);
+  const albL=I.alb*10;
+  const pi=I.phos!=null?I.phos/3.097:null;
+  let sida=I.na+I.k-I.cl;
+  if(I.ica!=null) sida+=2*I.ica;
+  if(I.mg!=null)  sida+=2*(I.mg/2.43);
+  if(I.lac!=null) sida-=I.lac;
+  const albChg=albL*(0.123*I.pH-0.631);
+  const piChg=pi!=null?pi*(0.309*I.pH-0.469):0;
+  const side=hco3+albChg+piChg;
+  const sig=sida-side;
+  const agHH=I.na-I.cl-hco3;
+  const agHHc=agHH+2.5*(4.0-I.alb);
+  const agK=I.na+I.k-I.cl-hco3;
+  const sbe=I.sbeIn!=null?I.sbeIn:0.9287*(hco3-24.4+14.83*(I.pH-7.4));
+  const dr=(agHHc>12&&Math.abs(24-hco3)>0.5)?(agHHc-12)/(24-hco3):null;
+  const beNaCl=(I.na-I.cl)-38;
+  const beAlb=0.25*(42-albL);
+  const beLac=I.lac!=null?-(I.lac-1):null;
+  const beUnm=sbe-(beNaCl+beAlb+(beLac||0));
+  return {I,hco3,albL,pi,sida,side,sig,agHH,agHHc,agK,sbe,dr,beNaCl,beAlb,beLac,beUnm,albChg,piChg};
+}
+
+// ---- full analysis ----
+function analyze(){
+  const C=compute();
+  const {I,hco3,sbe,sig,agHHc,dr}=C;
+  const pH=I.pH, pco2=I.pco2;
+  const acidemia=pH<7.35, alkalemia=pH>7.45, phNormal=!acidemia&&!alkalemia;
+
+  let metAc=false,metAl=false,respAc=false,respAl=false,phAmbiguous=false;
+  if(acidemia){
+    if(sbe<-3)metAc=true; if(pco2>45)respAc=true;
+    if(!metAc&&!respAc){ if(hco3<22)metAc=true; else respAc=true; }
+  } else if(alkalemia){
+    if(sbe>3)metAl=true; if(pco2<35)respAl=true;
+    if(!metAl&&!respAl){ if(hco3>26)metAl=true; else respAl=true; }
+  } else {
+    // pH正常域：代謝性は後段の補正AGで、呼吸性は代償との比較で判定する（ここでは断定しない）
+    phAmbiguous = (pco2<35||pco2>45||hco3<22||hco3>26);
+  }
+
+  // primary
+  let primaryAxis,primaryLabel,primaryCls;
+  if(acidemia){
+    if(metAc&&respAc){primaryAxis='both';primaryLabel='代謝性 ＋ 呼吸性アシドーシス（二重）';}
+    else if(metAc){primaryAxis='met';primaryLabel='代謝性アシドーシス';}
+    else {primaryAxis='resp';primaryLabel='呼吸性アシドーシス';}
+    primaryCls='ac';
+  } else if(alkalemia){
+    if(metAl&&respAl){primaryAxis='both';primaryLabel='代謝性 ＋ 呼吸性アルカローシス（二重）';}
+    else if(metAl){primaryAxis='met';primaryLabel='代謝性アルカローシス';}
+    else {primaryAxis='resp';primaryLabel='呼吸性アルカローシス';}
+    primaryCls='al';
+  } else {
+    primaryAxis='mixed';primaryLabel='pHは正常域 — 単一の代償か、相殺し合う混合性障害';primaryCls='neutral';
+  }
+
+  // compensation (for the dominant single primary)
+  let comp={applicable:false};
+  if(primaryAxis==='met'){
+    if(metAc){const e=1.5*hco3+8;comp={applicable:true,target:'PCO₂',unit:'mmHg',formula:'Winter：1.5×HCO₃ + 8 ± 2',expLo:e-2,expHi:e+2,measured:pco2,dir:'resp'};}
+    else {const e=40+0.7*(hco3-24);comp={applicable:true,target:'PCO₂',unit:'mmHg',formula:'40 + 0.7×(HCO₃−24) ± 5',expLo:e-5,expHi:e+5,measured:pco2,dir:'resp'};}
+    if(comp.measured<comp.expLo){comp.verdict='予測より低い PCO₂ → 呼吸性アルカローシスの併存';comp.cls='warn';comp.add=metAc?'respAl':'respAl';}
+    else if(comp.measured>comp.expHi){comp.verdict='予測より高い PCO₂ → 呼吸性アシドーシスの併存（代償不足）';comp.cls='warn';comp.add='respAc';}
+    else {comp.verdict='適切な呼吸性代償';comp.cls='ok';}
+  } else if(primaryAxis==='resp'){
+    let a,c;
+    if(respAc){a=24+(pco2-40)/10;c=24+3.5*(pco2-40)/10;comp={applicable:true,target:'HCO₃⁻',unit:'mmol/L',fa:'急性 +1/10mmHg',fc:'慢性 +3.5/10mmHg',acute:a,chronic:c,measured:hco3,dir:'met'};}
+    else {a=24-2*(40-pco2)/10;c=24-4.5*(40-pco2)/10;comp={applicable:true,target:'HCO₃⁻',unit:'mmol/L',fa:'急性 −2/10mmHg',fc:'慢性 −4.5/10mmHg',acute:a,chronic:c,measured:hco3,dir:'met'};}
+    const lo=Math.min(a,c)-2,hi=Math.max(a,c)+2;
+    if(comp.measured<lo){comp.verdict='予測より低い HCO₃ → 代謝性アシドーシスの併存';comp.cls='warn';comp.add='metAc';}
+    else if(comp.measured>hi){comp.verdict='予測より高い HCO₃ → 代謝性アルカローシスの併存';comp.cls='warn';comp.add='metAl';}
+    else {comp.verdict=(Math.abs(comp.measured-a)<=Math.abs(comp.measured-c))?'急性に近い適切な腎性代償':'慢性に近い適切な腎性代償';comp.cls='ok';}
+  } else if(primaryAxis==='both'){
+    comp={applicable:false,note:'代謝性・呼吸性とも同方向の一次性障害（二重障害）。一方を他方の代償として評価しない。'};
+  } else {
+    comp={applicable:false,note:'pHが正常域。完全代償した単一障害か、互いを打ち消す混合性障害の可能性。次の段階で各軸を個別に評価する。'};
+  }
+
+  // corrected AG (albumin-adjusted, well calibrated) drives unmeasured-anion detection.
+  // SIG is shown as a parallel Stewart value but its absolute threshold is method-dependent.
+  const highAG = agHHc > 12;
+  if(highAG) metAc = true;
+
+  // refine coexisting (validated logic)
+  if(metAc&&!respAc&&!respAl){const e=1.5*hco3+8;if(pco2>e+5)respAc=true;else if(pco2<e-5)respAl=true;}
+  if(metAl&&!respAc&&!respAl){const e=40+0.7*(hco3-24);if(pco2>e+5)respAc=true;else if(pco2<e-5)respAl=true;}
+  if(respAc&&!metAc&&!metAl){const a=24+(pco2-40)/10,c=24+3.5*(pco2-40)/10;if(hco3>c+4)metAl=true;else if(hco3<a-4)metAc=true;}
+  if(respAl&&!metAc&&!metAl){const a=24-2*(40-pco2)/10,c=24-4.5*(40-pco2)/10;if(hco3<c-4)metAc=true;else if(hco3>a+4)metAl=true;}
+  if(dr!=null&&dr>2)metAl=true;
+  if(highAG && sbe>-3) metAl=true;
+
+  // disorder keys for dx/intervention
+  const keys=[];
+  if(metAc){ if(highAG)keys.push('highAGmet'); if(!highAG||(dr!=null&&dr<1))keys.push('normalAGmet'); }
+  if(metAl)keys.push('metAlk');
+  if(respAc)keys.push('respAc');
+  if(respAl)keys.push('respAl');
+
+  // synthesis text
+  const parts=[];
+  if(metAc){const s=[];if(highAG)s.push('高AG性');if(!highAG||(dr!=null&&dr<1))s.push('正常AG(高Cl)性');parts.push(s.join('＋')+'代謝性アシドーシス');}
+  if(metAl)parts.push('代謝性アルカローシス');
+  if(respAc)parts.push('呼吸性アシドーシス');
+  if(respAl)parts.push('呼吸性アルカローシス');
+  let dxText = parts.length? parts.join('　＋　') : '明らかな酸塩基平衡障害なし';
+  if(parts.length===0 && phAmbiguous) dxText='完全代償した単一障害、または相殺し合う混合性障害の可能性（PCO₂・HCO₃ が基準外。臨床経過で判断）';
+  if(comp.applicable && comp.cls==='ok') dxText += `（${comp.dir==='resp'?'適切な呼吸性代償':'適切な腎性代償'}を伴う）`;
+
+  const ctx=[...document.querySelectorAll('.ctx:checked')].map(c=>c.value);
+
+  return {C,pH,pco2,hco3,sbe,sig,agHHc,dr,acidemia,alkalemia,phNormal,
+          metAc,metAl,respAc,respAl,highAG,primaryAxis,primaryLabel,primaryCls,comp,keys,dxText,ctx};
+}
+
+// ---- differential & intervention data ----
+const DX={
+  highAGmet:{cls:'ac',name:'高AG（未測定陰イオン性）代謝性アシドーシス',
+    causes:[
+      {t:'乳酸アシドーシス：循環不全・組織低灌流（type A）／メトホルミン・肝不全・悪性腫瘍（type B）',c:['sepsis','liver']},
+      {t:'糖尿病性ケトアシドーシス（DKA）',c:['dm']},
+      {t:'アルコール性・飢餓性ケトアシドーシス',c:['alcohol']},
+      {t:'腎不全による尿毒症性アシドーシス（硫酸・リン酸の貯留）',c:['renal']},
+      {t:'中毒（メタノール・エチレングリコール・サリチル酸）',c:['toxin']},
+    ],
+    ix:['原因の同定と是正が最優先：乳酸→循環・酸素化・感染源の管理／ケトン→輸液とインスリン／中毒→解毒薬・血液透析の検討／腎不全→透析適応の評価。',
+        'HCO₃⁻投与は重症例や特定病態で議論があり、ルーチンには推奨されない。浸透圧ギャップ・乳酸・ケトン・腎機能で原因を絞る。']},
+  normalAGmet:{cls:'ac',name:'正常AG（高Cl性）代謝性アシドーシス',
+    causes:[
+      {t:'消化管からの HCO₃⁻ 喪失（下痢・腸瘻）',c:['diarrhea']},
+      {t:'尿細管性アシドーシス（RTA）',c:[]},
+      {t:'大量の生理食塩水輸液（希釈性・高Cl性）',c:[]},
+      {t:'炭酸脱水酵素阻害薬・尿路変向術後',c:[]},
+    ],
+    ix:['原因の是正（下痢の管理、RTAの病型精査）。','必要に応じアルカリ（重炭酸/クエン酸）補充。生食過剰が一因ならバランス輸液への変更を検討。尿中アニオンギャップが鑑別に有用。']},
+  metAlk:{cls:'al',name:'代謝性アルカローシス',
+    causes:[
+      {t:'胃液喪失（嘔吐・経鼻胃管吸引）',c:['vomiting']},
+      {t:'利尿薬（ループ・サイアザイド）',c:['diuretic']},
+      {t:'鉱質コルチコイド過剰（原発性アルドステロン症・Cushing 症候群）',c:[]},
+      {t:'低K血症・低Cl血症、Bartter / Gitelman 症候群',c:[]},
+    ],
+    ix:['尿中Cl濃度で分類：生食反応性（<10–20：嘔吐・利尿薬→生理食塩水とKClで容量・Cl・Kを是正）と抵抗性（>20：鉱質コルチコイド過剰→原因検索と是正）。','利尿薬の見直し、低Kの補正。']},
+  respAc:{cls:'re',name:'呼吸性アシドーシス（肺胞低換気）',
+    causes:[
+      {t:'COPD・喘息重積・上気道閉塞',c:['copd']},
+      {t:'鎮静薬・オピオイドによる呼吸抑制',c:['sedation']},
+      {t:'神経筋疾患・呼吸筋疲労',c:['nm']},
+      {t:'中枢神経障害・胸郭/胸壁の異常',c:[]},
+    ],
+    ix:['換気の改善が基本：原疾患の治療、気道確保、必要に応じ NPPV / 人工呼吸。','慢性CO₂貯留例では高濃度酸素による換気抑制に注意。急性増悪か慢性かを代償様式から判断。']},
+  respAl:{cls:'re',name:'呼吸性アルカローシス（過換気）',
+    causes:[
+      {t:'低酸素血症・肺塞栓・肺炎',c:[]},
+      {t:'敗血症初期',c:['sepsis']},
+      {t:'肝不全',c:['liver']},
+      {t:'不安・疼痛・発熱',c:[]},
+      {t:'サリチル酸中毒（中枢刺激）',c:['toxin']},
+      {t:'妊娠・高地',c:['pregnancy']},
+    ],
+    ix:['過換気の原因検索が最優先（低酸素・肺塞栓・敗血症・疼痛・中毒など）。','原因治療が中心。低酸素が背景なら酸素化を是正。症状緩和は補助的。']},
+};
+
+// ---- step renderers ----
+function twoCol(hhHtml, stHtml){
+  return `<div class="twocol">
+    <div class="mcol hh"><span class="mbadge hh">Henderson-Hasselbalch</span>${hhHtml}</div>
+    <div class="mcol st"><span class="mbadge st">Stewart</span>${stHtml}</div>
+  </div>`;
+}
+function concl(cls,txt){return `<div class="concl ${cls}">${txt}</div>`;}
+function teach(txt){return `<div class="teach"><span class="lbl">学習ポイント</span>${txt}</div>`;}
+// formula derivation: 一般式 → 数値代入 → 結果
+function deriv(name, general, subst, result, unit){
+  return `<div class="dvrow"><div class="dv-name">${name}</div>`
+    + `<div class="dv-gen">${general}</div>`
+    + (subst!=null?`<div class="dv-sub">= ${subst}</div>`:'')
+    + (result!=null?`<div class="dv-res">= <b>${result}</b>${unit?(' '+unit):''}</div>`:'')
+    + `</div>`;
+}
+function derivNote(name, note){
+  return `<div class="dvrow"><div class="dv-name">${name}</div><div class="dv-note">${note}</div></div>`;
+}
+function calcBlock(rows){
+  return `<details class="calcref"><summary>計算の内訳（式と数値代入）</summary>${rows.join('')}</details>`;
+}
+
+function buildSteps(A){
+  const C=A.C, steps=[];
+
+  // STEP 1 — pH
+  {
+    let cls,verdict;
+    if(A.acidemia){cls='ac';verdict='アシデミア（pH < 7.35）— 血液は酸性側に傾いている。';}
+    else if(A.alkalemia){cls='al';verdict='アルカレミア（pH > 7.45）— 血液はアルカリ側に傾いている。';}
+    else {cls='neutral';verdict='pH は正常域（7.35–7.45）。ただし障害がないとは限らない。';}
+    steps.push({title:'pH の評価',q:'アシデミアか、アルカレミアか？',
+      html:`<div class="qbox">まず <b>pH だけ</b>を見て、血液全体が酸性・アルカリ性のどちらに傾いているかを判定する。これがすべての出発点。</div>`
+        + `<div class="mcol"><div class="calc"><b>pH = ${f(A.pH,3)}</b>　/　基準 7.35–7.45</div></div>`
+        + concl(cls,verdict)
+        + teach('pH が正常でも、反対方向の障害が打ち消し合う<b>混合性障害</b>のことがある。pH 正常＝正常、と決めつけない。両手法ともこの第一歩は共通。')});
+  }
+
+  // STEP 2 — primary
+  {
+    const hh = `<p>pHの異常を説明する向きに動いているのは HCO₃⁻ か PCO₂ か？</p>
+      <div class="calc"><b>HCO₃⁻ = ${f(A.hco3,1)}</b> mmol/L（基準22–26）<br><b>PCO₂ = ${f(A.pco2,0)}</b> mmHg（基準35–45）<br>SBE = ${sgn(A.sbe)} mEq/L</div>
+      <p>${A.acidemia?'酸性化：HCO₃⁻低下＝代謝性、PCO₂上昇＝呼吸性。':A.alkalemia?'アルカリ化：HCO₃⁻上昇＝代謝性、PCO₂低下＝呼吸性。':'pH正常のため、各軸を個別に評価する。'}</p>`;
+    const stParts=[];
+    stParts.push(`<p>代謝性の変化を Stewart の独立変数（SID・A_tot・PCO₂）に分解：BE要素分解で寄与を見る。</p>`);
+    stParts.push(`<div class="calc">Na-Cl効果 ${sgn(C.beNaCl)}<br>アルブミン効果 ${sgn(C.beAlb)}${C.beLac!=null?`<br>乳酸効果 ${sgn(C.beLac)}`:''}<br>未測定イオン効果 ${sgn(C.beUnm)}<br><span style="opacity:.7">（＋＝アルカリ化／−＝酸性化, mEq/L）</span></div>`);
+    stParts.push(`<p>PCO₂ は両手法で共通の呼吸性因子。代謝性因子は SID（Cl・乳酸・未測定陰イオン）と A_tot（アルブミン）に分けて捉える。</p>`);
+    const be2 = [
+      deriv('HCO₃⁻（推算）','0.03 × PCO₂ × 10^(pH − 6.1)',
+        `0.03 × ${f(A.pco2,0)} × 10^(${f(A.pH,3)} − 6.1)`, f(A.hco3,1),'mmol/L'),
+      (C.I.sbeIn==null
+        ? deriv('SBE（推算 / Van Slyke）','0.9287 × (HCO₃ − 24.4 + 14.83×(pH − 7.4))',
+            `0.9287 × (${f(A.hco3,1)} − 24.4 + 14.83×(${f(A.pH,3)} − 7.4))`, sgn(A.sbe),'mEq/L')
+        : derivNote('SBE','入力値を使用')),
+      deriv('Na-Cl効果（SID由来）','(Na − Cl) − 38',
+        `(${f(C.I.na,0)} − ${f(C.I.cl,0)}) − 38`, sgn(C.beNaCl),'mEq/L'),
+      deriv('アルブミン効果（A_tot由来）','0.25 × (42 − Alb[g/L])',
+        `0.25 × (42 − ${f(C.albL,0)})`, sgn(C.beAlb),'mEq/L'),
+      (C.beLac!=null
+        ? deriv('乳酸効果','−(Lactate − 1)', `−(${f(C.I.lac,1)} − 1)`, sgn(C.beLac),'mEq/L')
+        : derivNote('乳酸効果','乳酸 未入力のため 0 として扱う')),
+      deriv('未測定イオン効果','SBE − (Na-Cl効果 + アルブミン効果 + 乳酸効果)',
+        `${sgn(A.sbe)} − (${sgn(C.beNaCl)} ${sgn(C.beAlb)} ${C.beLac!=null?sgn(C.beLac):'+0.0'})`,
+        sgn(C.beUnm),'mEq/L'),
+      derivNote('（符号の意味）','＋ ＝ アルカリ化方向 ／ − ＝ 酸性化方向。各効果を足すと SBE になる。'),
+    ];
+    steps.push({title:'一次性障害の推定',q:'代謝性か、呼吸性か？',
+      html:`<div class="qbox">pHを動かした<b>主たる原因</b>を特定する。HCO₃⁻/PCO₂（従来法）と SID/A_tot/PCO₂（Stewart）で同じ病態を別角度から見る。</div>`
+        + twoCol(hh, stParts.join(''))
+        + calcBlock(be2)
+        + concl(A.primaryCls,`一次性障害（推定）：<b>${A.primaryLabel}</b>`)
+        + teach('Stewart 法では「代謝性アシドーシス」を <b>SID低下</b>（高Cl性／乳酸／未測定陰イオン）と <b>A_tot</b> の変化に細分化できる。原因の場所が最初から見えるのが利点。')});
+  }
+
+  // STEP 3 — compensation
+  {
+    const comp=A.comp;
+    let body;
+    if(comp.applicable){
+      const within = comp.expLo!=null
+        ? `予測 ${comp.target} = ${f(comp.expLo,0)}–${f(comp.expHi,0)} ${comp.unit}`
+        : `予測 ${comp.target}：急性 ${f(comp.acute,1)} / 慢性 ${f(comp.chronic,1)} ${comp.unit}`;
+      const hh=`<p>一次性障害に対する代償が予測どおりかを式で確認する。</p>
+        <div class="calc">${comp.formula?('式：'+comp.formula):(comp.fa+' / '+comp.fc)}<br>${within}<br><b>実測 ${comp.target} = ${f(comp.measured,comp.target==='PCO₂'?0:1)} ${comp.unit}</b></div>`;
+      const st=`<p>Stewart でも呼吸性代償は <b>PCO₂ の調整</b>として、代謝性代償（慢性）は腎による <b>SID の調整</b>として同様に解釈する。代償の予測値そのものは従来法の式を用いるのが実務的。</p>`;
+      body=twoCol(hh,st)+concl(comp.cls,`代償の評価：<b>${comp.verdict}</b>`);
+    } else {
+      body=`<div class="mcol"><p>${comp.note}</p></div>`+concl('neutral','この段階では単純な代償の式は適用しない（次の段階で各軸を評価）。');
+    }
+    steps.push({title:'代償の評価',q:'代償は適切か？不足／過剰か？',
+      html:`<div class="qbox">代償が<b>予測の範囲を外れる</b>とき、それは「代償しきれていない」のではなく<b>もう一つの一次性障害が併存</b>しているサイン。</div>`
+        + body
+        + teach('代償は「予測式の範囲に収まるか」で判定する。範囲を外れたら必ず<b>二次的な障害の併存</b>を疑う。代償は決して pH を完全には正常化しない点も重要。')});
+  }
+
+  // STEP 4 — AG / SIG
+  {
+    const hh=`<p>未測定陰イオンによるアシドーシスを、アルブミン補正アニオンギャップで評価。</p>
+      <div class="calc">AG = Na−Cl−HCO₃ = ${f(A.C.agHH,1)}<br><b>補正AG = ${f(A.agHHc,1)}</b>（基準 8–12）</div>
+      <p>${A.agHHc>12?'補正AG > 12 → AG開大あり。':'補正AG は基準内。'}</p>`;
+    const st=`<p>Stewart では SIG（強イオンギャップ）が未測定強陰イオンを表す。アルブミン・リン酸を明示的に補正するため、低アルブミンでも感度が高い。</p>
+      <div class="calc">SIDa = ${f(A.C.sida,1)} / SIDe = ${f(A.C.side,1)}<br><b>SIG = SIDa−SIDe = ${f(A.sig,1)}</b>（基準 < 2）</div>
+      <p><b>A_tot と A⁻：</b>A_tot は総弱酸（主にアルブミンとリン酸）。pH に応じて一部が解離し陰イオン <b>A⁻</b>（＝アルブミン電荷＋リン酸電荷）となり、これが SIDe に含まれる。</p>
+      <p>SIG は未測定強陰イオンの指標。絶対値は測定法や Ca/Mg/リン酸の入力に依存するため、${A.highAG?'ここでは補正AGの開大を裏付ける所見として解釈する。':'補正AGと併せて解釈する。'}</p>`;
+    // --- derivations ---
+    let sidaSub = `${f(C.I.na,0)} + ${f(C.I.k,1)} − ${f(C.I.cl,0)}`;
+    if(C.I.ica!=null) sidaSub += ` + 2×${f(C.I.ica,2)}`;
+    if(C.I.mg!=null)  sidaSub += ` + 2×(${f(C.I.mg,2)}/2.43)`;
+    if(C.I.lac!=null) sidaSub += ` − ${f(C.I.lac,1)}`;
+    const ag4 = [
+      deriv('SIDa（見かけのSID）','Na + K − Cl ( + 2·iCa + 2·Mg/2.43 − Lactate )',
+        sidaSub, f(C.sida,1),'mEq/L'),
+      deriv('アルブミン電荷','Alb[g/L] × (0.123×pH − 0.631)',
+        `${f(C.albL,0)} × (0.123×${f(A.pH,3)} − 0.631)`, f(C.albChg,1),'mEq/L'),
+      (C.pi!=null
+        ? deriv('リン酸電荷','P[mmol/L] × (0.309×pH − 0.469)，P[mmol/L]=P[mg/dL]/3.097',
+            `${f(C.pi,2)} × (0.309×${f(A.pH,3)} − 0.469)`, f(C.piChg,1),'mEq/L')
+        : derivNote('リン酸電荷','リン酸 未入力のため 0 として扱う')),
+      deriv('A⁻（弱酸の解離電荷）','アルブミン電荷 + リン酸電荷',
+        `${f(C.albChg,1)} + ${f(C.piChg,1)}`, f(C.albChg+C.piChg,1),'mEq/L'),
+      deriv('SIDe（実効SID）','HCO₃⁻ + A⁻',
+        `${f(A.hco3,1)} + ${f(C.albChg+C.piChg,1)}`, f(C.side,1),'mEq/L'),
+      deriv('SIG（強イオンギャップ）','SIDa − SIDe',
+        `${f(C.sida,1)} − ${f(C.side,1)}`, f(C.sig,1),'mEq/L'),
+      deriv('AG（アニオンギャップ）','Na − Cl − HCO₃⁻',
+        `${f(C.I.na,0)} − ${f(C.I.cl,0)} − ${f(A.hco3,1)}`, f(C.agHH,1),'mEq/L'),
+      deriv('補正AG（アルブミン補正）','AG + 2.5 × (4.0 − Alb[g/dL])',
+        `${f(C.agHH,1)} + 2.5×(4.0 − ${f(C.I.alb,1)})`, f(C.agHHc,1),'mEq/L'),
+      (A.dr!=null
+        ? deriv('Δ比（参考）','(補正AG − 12) / (24 − HCO₃⁻)',
+            `(${f(C.agHHc,1)} − 12) / (24 − ${f(A.hco3,1)})`, f(A.dr,2),'')
+        : derivNote('Δ比','AG開大がない（または HCO₃ が24近傍）ため対象外')),
+    ];
+    steps.push({title:'アニオンギャップ / SIG',q:'未測定陰イオン（隠れたアシドーシス）はあるか？',
+      html:`<div class="qbox">pH や HCO₃ が正常に見えても、<b>AG・SIG が開大</b>していれば未測定陰イオン性アシドーシスが隠れている。必ず確認する。</div>`
+        + twoCol(hh,st)
+        + calcBlock(ag4)
+        + concl(A.highAG?'ac':'ok', A.highAG?'未測定陰イオン性アシドーシスの存在を示唆（高AG / 高SIG）':'未測定陰イオンの明らかな増加はなし')
+        + teach('補正AG と SIG は同じ「未測定陰イオン」を別経路で評価する。乖離するときは、Cl の影響を受けにくく弱酸を補正している <b>SIG</b> がより信頼できる。低アルブミンでは無補正AGが偽陰性になりやすい。')});
+  }
+
+  // STEP 5 — delta ratio
+  {
+    let drTxt,drCls,note;
+    if(A.dr==null){drTxt='AG開大がない（またはHCO₃が24近傍）ため Δ比は評価対象外。';drCls='neutral';note='AG開大性アシドーシスがある場合にのみ意味を持つ指標。';}
+    else{
+      if(A.dr<0.4){drTxt='Δ比 < 0.4：高Cl性(正常AG)アシドーシスが主体';drCls='ac';}
+      else if(A.dr<1){drTxt='Δ比 0.4–1：AG開大性 ＋ 正常AG性アシドーシスの混合';drCls='ac';}
+      else if(A.dr<=2){drTxt='Δ比 1–2：純粋な AG開大性代謝性アシドーシス';drCls='ok';}
+      else {drTxt='Δ比 > 2：AG開大性アシドーシス ＋ 代謝性アルカローシス／慢性呼吸性アシドーシスの併存';drCls='al';}
+      note='ΔAG（AGの増加分）と ΔHCO₃（HCO₃の減少分）が 1:1 で動くかを見る。ずれは別の代謝性障害の併存を意味する。';
+    }
+    const hh=`<div class="calc">Δ比 = (補正AG−12)/(24−HCO₃) = ${A.dr==null?'—':f(A.dr,2)}</div><p>${drTxt}</p>`;
+    const st=`<p>Stewart では SIG の大きさと SID の変化（Na-Cl効果・未測定イオン効果）を合わせ読みして、複数の代謝性過程の併存を判断する。Δ比は従来法での簡便な代替。</p>`;
+    steps.push({title:'Δ比による併存代謝性障害',q:'もう一つの代謝性障害が隠れていないか？',
+      html:`<div class="qbox">AG開大性アシドーシスに、別の<b>正常AGアシドーシス</b>や<b>代謝性アルカローシス</b>が隠れていないかを Δ比で探る。</div>`
+        + twoCol(hh,st)
+        + concl(drCls,drTxt)
+        + teach(note)});
+  }
+
+  // STEP 6 — synthesis
+  {
+    const dav=renderDavenport(A.pH,A.hco3,A.pco2);
+    steps.push({title:'統合：推定される酸塩基平衡診断',q:'すべての段階を1つの診断にまとめる',
+      html:`<div class="qbox">各段階の結論を統合し、一次障害・代償・併存を<b>一文の診断</b>にまとめる。両手法は同じ結論に収束する。</div>`
+        + `<div class="dx-statement">${A.dxText}</div>`
+        + dav
+        + `<div class="teach" style="margin-top:6px;"><span class="lbl">図の見方</span>● が患者値（pH×HCO₃⁻）。青い曲線は PCO₂ 等圧線、○は正常基準点。点の位置で病態を視覚的に確認できる。</div>`
+        + teach('診断文は「<b>一次障害＋（代償の適否）＋併存障害</b>」の形で述べる練習をする。例：高AG代謝性アシドーシス＋適切な呼吸性代償＋代謝性アルカローシスの併存。')});
+  }
+
+  // STEP 7 — differential + intervention
+  {
+    let body='';
+    if(A.keys.length===0){
+      body=`<div class="mcol"><p>検査値のパターン上、明らかな酸塩基平衡障害を示唆する所見はありません。臨床経過と合わせて評価してください。</p></div>`;
+    } else {
+      body=A.keys.map(key=>{
+        const d=DX[key];
+        const causes=d.causes.map(c=>{
+          const hit=c.c.some(x=>A.ctx.includes(x));
+          return `<li class="${hit?'match':''}">${c.t}${hit?'<span class="matchtag">臨床背景と一致</span>':''}</li>`;
+        }).join('');
+        const ix=d.ix.map(x=>`<li>${x}</li>`).join('');
+        return `<div class="dx-card ${d.cls}"><div class="dx-name">${d.name}</div>
+          <div class="sec-lbl">鑑別候補</div><ul>${causes}</ul>
+          <div class="sec-lbl">介入の一般原則</div><ul>${ix}</ul></div>`;
+      }).join('');
+    }
+    steps.push({title:'鑑別診断と介入の方針',q:'推定診断から原因と必要な介入へ',
+      html:`<div class="qbox">推定された病態ごとに、患者背景を踏まえた<b>鑑別候補</b>と<b>介入の一般原則</b>を確認する。${A.ctx.length?'<b>紫のタグ</b>は入力した患者背景に一致する候補。':'患者背景を選ぶと一致候補が強調される。'}</div>`
+        + body
+        + teach('「検査パターン → 推定診断 → 想定される原因 → 必要な介入」という一連の流れで考える習慣をつける。介入は<b>一般原則</b>であり、薬剤量・適応は患者ごとに指導医とともに判断する。')});
+  }
+
+  return steps;
+}
+
+// ---- controller ----
+let STEPS=[], shown=0;
+function startAnalysis(){
+  const req=["pH","pco2","na","k","cl","alb"];
+  const miss=req.filter(id=>v(id)===null);
+  if(miss.length){
+    $("err").style.display="block";
+    $("err").textContent="必須項目（pH・PCO₂・Na・K・Cl・アルブミン）をすべて入力してください。";
+    return;
+  }
+  $("err").style.display="none";
+  const A=analyze();
+  STEPS=buildSteps(A);
+  shown=1;
+  $("resultArea").style.display="block";
+  renderSteps();
+  $("resultArea").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function renderSteps(){
+  $("progress").innerHTML = STEPS.map((s,i)=>`<div class="pdot ${i<shown?'done':''}"></div>`).join("");
+  $("steps").innerHTML = STEPS.slice(0,shown).map((s,i)=>
+    `<div class="step"><div class="step-head"><div class="step-num">${i+1}</div>
+      <div><div class="step-title">${s.title}</div><div class="step-q">${s.q}</div></div></div>
+      ${s.html}</div>`).join("");
+
+  let nav='';
+  if(shown<STEPS.length){
+    nav+=`<button class="btn-primary" onclick="next()">次へ：${STEPS[shown].title} →</button>`;
+    nav+=`<button class="btn-ghost btn-sm" onclick="showAll()">すべて表示</button>`;
+  } else {
+    nav+=`<div class="done-note">✓ 全 ${STEPS.length} ステップ完了</div>`;
+  }
+  nav+=`<button class="btn-ghost btn-sm" onclick="restart()">最初の入力に戻る</button>`;
+  $("nav").innerHTML=nav;
+}
+function next(){ if(shown<STEPS.length){shown++;renderSteps();
+  const els=document.querySelectorAll('.step'); if(els.length) els[els.length-1].scrollIntoView({behavior:'smooth',block:'start'});} }
+function showAll(){ shown=STEPS.length; renderSteps(); }
+function restart(){ $("inputArea").scrollIntoView({behavior:'smooth',block:'start'}); }
+
+// ---- Davenport diagram ----
+function renderDavenport(pH, hco3, pco2){
+  const X0=48, Y0=16, W=398, H=298;
+  const phMin=7.0, phMax=7.8, hMin=0, hMax=48, vbW=474, vbH=362;
+  const px=ph=>X0+(ph-phMin)/(phMax-phMin)*W;
+  const py=h=>Y0+(hMax-h)/(hMax-hMin)*H;
+  const Cl={ink:'#1d2733',soft:'#6a5d44',line:'#c8bfa9',lineSoft:'#e0d8c6',teal:'#0f6e63',amber:'#a8620a',red:'#9a2820',paper:'#fcfaf3'};
+  let s=`<svg viewBox="0 0 ${vbW} ${vbH}" xmlns="http://www.w3.org/2000/svg" style="border:1.5px solid ${Cl.line};border-radius:10px;background:${Cl.paper};margin-top:6px;">`;
+  s+=`<rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="none" stroke="${Cl.line}" stroke-width="1.2"/>`;
+  for(let ph=7.0;ph<=7.8001;ph+=0.1){const x=px(ph);
+    s+=`<line x1="${x.toFixed(1)}" y1="${Y0}" x2="${x.toFixed(1)}" y2="${Y0+H}" stroke="${Cl.lineSoft}" stroke-width="0.6"/>`;
+    s+=`<text x="${x.toFixed(1)}" y="${Y0+H+15}" font-size="9.5" fill="${Cl.soft}" text-anchor="middle" font-family="'JetBrains Mono',monospace">${ph.toFixed(1)}</text>`;}
+  for(let h=0;h<=48;h+=8){const y=py(h);
+    s+=`<line x1="${X0}" y1="${y.toFixed(1)}" x2="${X0+W}" y2="${y.toFixed(1)}" stroke="${Cl.lineSoft}" stroke-width="0.6"/>`;
+    s+=`<text x="${X0-6}" y="${(y+3).toFixed(1)}" font-size="9.5" fill="${Cl.soft}" text-anchor="end" font-family="'JetBrains Mono',monospace">${h}</text>`;}
+  s+=`<text x="${X0+W/2}" y="${vbH-4}" font-size="11" fill="${Cl.ink}" text-anchor="middle" font-weight="700" font-family="'Public Sans',sans-serif">pH</text>`;
+  s+=`<text x="13" y="${Y0+H/2}" font-size="10.5" fill="${Cl.ink}" text-anchor="middle" font-weight="700" font-family="'Public Sans',sans-serif" transform="rotate(-90 13 ${Y0+H/2})">HCO₃⁻ (mmol/L)</text>`;
+  const reg=(x,y,l1,l2,col)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="9.5" fill="${col}" opacity="0.7" text-anchor="middle" font-family="'Public Sans',sans-serif"><tspan x="${x.toFixed(1)}">${l1}</tspan><tspan x="${x.toFixed(1)}" dy="11">${l2}</tspan></text>`;
+  s+=reg(px(7.16),py(45),'呼吸性','アシドーシス',Cl.red);
+  s+=reg(px(7.64),py(45),'代謝性','アルカローシス',Cl.amber);
+  s+=reg(px(7.16),py(11),'代謝性','アシドーシス',Cl.red);
+  s+=reg(px(7.64),py(11),'呼吸性','アルカローシス',Cl.amber);
+  [10,20,40,60,80].forEach(pc=>{let pts=[];
+    for(let ph=phMin;ph<=phMax+1e-9;ph+=0.02){const h=0.03*pc*Math.pow(10,ph-6.1);if(h>=hMin&&h<=hMax)pts.push(`${px(ph).toFixed(1)},${py(h).toFixed(1)}`);}
+    if(pts.length>1){s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${Cl.teal}" stroke-width="1" opacity="0.5"/>`;
+      const last=pts[pts.length-1].split(',');
+      s+=`<text x="${(parseFloat(last[0])-2).toFixed(1)}" y="${(parseFloat(last[1])-3).toFixed(1)}" font-size="8.5" fill="${Cl.teal}" text-anchor="end" font-family="'JetBrains Mono',monospace">${pc}</text>`;}});
+  s+=`<text x="${X0+W-5}" y="${Y0+12}" font-size="9" fill="${Cl.teal}" text-anchor="end" font-family="'JetBrains Mono',monospace">PCO₂等圧線(mmHg)</text>`;
+  const bf=ph=>24+(-15)*(ph-7.4);
+  s+=`<line x1="${px(7.15).toFixed(1)}" y1="${py(bf(7.15)).toFixed(1)}" x2="${px(7.65).toFixed(1)}" y2="${py(bf(7.65)).toFixed(1)}" stroke="${Cl.soft}" stroke-width="1" stroke-dasharray="4 3" opacity="0.55"/>`;
+  s+=`<circle cx="${px(7.4).toFixed(1)}" cy="${py(24).toFixed(1)}" r="4" fill="none" stroke="${Cl.ink}" stroke-width="1.5"/>`;
+  s+=`<text x="${(px(7.4)+8).toFixed(1)}" y="${(py(24)+3).toFixed(1)}" font-size="9" fill="${Cl.ink}" font-family="'JetBrains Mono',monospace">正常</text>`;
+  const pcol=pH<7.35?Cl.red:pH>7.45?Cl.amber:Cl.teal;
+  const ptx=px(Math.max(phMin,Math.min(phMax,pH))), pty=py(Math.max(hMin,Math.min(hMax,hco3)));
+  s+=`<circle cx="${ptx.toFixed(1)}" cy="${pty.toFixed(1)}" r="6" fill="${pcol}" stroke="#fff" stroke-width="1.5"/>`;
+  s+=`<text x="${ptx.toFixed(1)}" y="${(pty-10).toFixed(1)}" font-size="10" fill="${pcol}" text-anchor="middle" font-weight="700" font-family="'Public Sans',sans-serif">患者</text>`;
+  s+=`</svg>`;
+  return s;
+}
+</script>
+</body>
+</html>
